@@ -50,8 +50,8 @@ def patched(mocker):
 
 @pytest.mark.asyncio
 class TestPullGear:
-    async def run(self):
-        integration = MagicMock(id="779ff3ab-5589-4f4c-9e0a-ae8d6c9edff0", configurations=[])
+    async def run(self, base_url="https://bog.test/api/v2"):
+        integration = MagicMock(id="779ff3ab-5589-4f4c-9e0a-ae8d6c9edff0", configurations=[], base_url=base_url)
         config = PullGearConfiguration(er_token="token")
         return await handlers.action_pull_gear.__wrapped__.__wrapped__(integration, config)
 
@@ -75,6 +75,33 @@ class TestPullGear:
         assert result["gear_updates_failed"] == 1
         assert result["gear_updates_sent"] == 1
         patched.activity.assert_awaited_once()
+        assert patched.state.set_state.await_args.args[2] == {"since_cursor": 9}
+
+    @pytest.mark.parametrize("status_code", [None, 429, 503])
+    async def test_keeps_the_old_cursor_when_a_send_can_work_later(self, patched, status_code):
+        patched.gear.send_gear.side_effect = [GearApiError("down", status_code, "unavailable"), None]
+
+        result = await self.run()
+
+        assert result["gear_updates_failed"] == 1
+        patched.state.set_state.assert_not_awaited()
+
+    async def test_saves_the_cursor_from_an_empty_page(self, patched):
+        patched.bog.get_updates.side_effect = [UpdatesPage(messages=[], since_cursor=12)]
+
+        await self.run()
+
+        assert patched.state.set_state.await_args.args[2] == {"since_cursor": 12}
+
+    async def test_reads_blue_ocean_gear_at_the_route_base_url(self, patched):
+        await self.run(base_url="https://bog.example/api/v2")
+
+        handlers.BlueOceanGearClient.assert_called_with(base_url="https://bog.example/api/v2")
+
+    async def test_uses_the_default_api_url_when_the_route_has_none(self, patched):
+        await self.run(base_url=None)
+
+        handlers.BlueOceanGearClient.assert_called_with(base_url=handlers.DEFAULT_BASE_URL)
 
     async def test_no_new_reports_reads_no_gear(self, patched):
         patched.bog.get_updates.side_effect = [UpdatesPage(messages=[], since_cursor=5)]

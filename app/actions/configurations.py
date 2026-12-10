@@ -15,11 +15,6 @@ class AuthenticateConfig(AuthActionConfiguration, ExecutableActionMixin):
         description="Password of that Blue Ocean Gear account.",
         format="password",
     )
-    api_url: str = pydantic.Field(
-        "https://buoy.blueoceangear.com/api/v2",
-        title="Blue Ocean Gear API URL",
-        description="Address of the Blue Ocean Gear API. Change it only if Blue Ocean Gear gives you a new one.",
-    )
 
 
 class PullGearConfiguration(PullActionConfiguration):
