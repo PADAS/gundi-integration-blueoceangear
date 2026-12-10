@@ -47,6 +47,7 @@ class TestBuildPayloads:
 
         assert buoy_id == "1803"
         uuid.UUID(payload["set_id"])
+        assert payload["set_display_id"] == "1803"
         assert payload["deployment_type"] == "single"
         assert payload["manufacturer_name"] == "Blue Ocean Gear"
         assert payload["devices_in_set"] == 1
@@ -59,6 +60,11 @@ class TestBuildPayloads:
         assert device["recorded_at"] == deployed
         assert payload["initial_deployment_date"] == deployed
         assert device["last_updated"] == (NOW - timedelta(hours=1)).isoformat()
+
+    def test_buoy_already_in_earthranger_is_shown_under_its_buoy_number(self):
+        [(_, payload)] = build([msg("1803", 1, lat=3.0)], [er_gear("1803", lat=1.0)])
+
+        assert payload["set_display_id"] == "1803"
 
     def test_buoy_deployed_in_earthranger_keeps_its_set_and_deploy_time(self):
         gear = er_gear("1803", lat=1.0)

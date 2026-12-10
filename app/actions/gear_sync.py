@@ -112,6 +112,8 @@ def build_payloads(
                     "deployment_type": "single",
                     "manufacturer_name": manufacturer_name,
                     "set_id": set_id,
+                    # EarthRanger shows the set under Blue Ocean Gear's own buoy number.
+                    "set_display_id": buoy_id,
                     "devices_in_set": 1,
                     "initial_deployment_date": last_deployed,
                     "devices": [
