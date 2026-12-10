@@ -28,8 +28,9 @@ def _api_url(integration: Integration) -> str:
 
 
 def _is_retryable(error: GearApiError) -> bool:
-    """A network error, 429 or 5xx can work on a later run; a 4xx refusal won't."""
-    return error.status_code is None or error.status_code == 429 or error.status_code >= 500
+    """A network error, redirect, 429 or 5xx can work on a later run; a 4xx refusal won't."""
+    code = error.status_code
+    return code is None or code < 400 or code == 429 or code >= 500
 
 
 async def action_auth(integration: Integration, action_config: AuthenticateConfig) -> Dict:

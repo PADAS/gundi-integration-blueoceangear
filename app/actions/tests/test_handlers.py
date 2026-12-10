@@ -77,7 +77,7 @@ class TestPullGear:
         patched.activity.assert_awaited_once()
         assert patched.state.set_state.await_args.args[2] == {"since_cursor": 9}
 
-    @pytest.mark.parametrize("status_code", [None, 429, 503])
+    @pytest.mark.parametrize("status_code", [None, 301, 429, 503])
     async def test_keeps_the_old_cursor_when_a_send_can_work_later(self, patched, status_code):
         patched.gear.send_gear.side_effect = [GearApiError("down", status_code, "unavailable"), None]
 

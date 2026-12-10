@@ -36,6 +36,12 @@ class TestBlueOceanGearClient:
             with pytest.raises(BlueOceanGearAuthError):
                 await client.login("me@example.com", "wrong")
 
+    @pytest.mark.parametrize("body", [b"null", b"[]", b'"token"'])
+    async def test_login_raises_auth_error_when_response_is_not_an_object(self, body):
+        async with make_client(lambda r: httpx.Response(200, content=body)) as client:
+            with pytest.raises(BlueOceanGearAuthError):
+                await client.login("me@example.com", "secret")
+
     async def test_get_updates_sends_bearer_token_and_cursor(self):
         seen = {}
 

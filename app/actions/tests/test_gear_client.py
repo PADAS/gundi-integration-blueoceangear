@@ -53,3 +53,23 @@ class TestGearApiClient:
 
         assert exc.value.status_code == 400
         assert "OlderGearsetRejectedError" in exc.value.body
+
+    async def test_send_gear_raises_without_status_on_network_error(self):
+        def handler(request):
+            raise httpx.ConnectError("refused", request=request)
+
+        async with GearApiClient("https://er.test", "t", transport=httpx.MockTransport(handler)) as client:
+            with pytest.raises(GearApiError) as error:
+                await client.send_gear({"set_id": "x"})
+
+        assert error.value.status_code is None
+
+    async def test_send_gear_raises_on_redirect(self):
+        def handler(request):
+            return httpx.Response(301, headers={"Location": "https://er.test/api/v1.0/gear"})
+
+        async with GearApiClient("https://er.test", "t", transport=httpx.MockTransport(handler)) as client:
+            with pytest.raises(GearApiError) as error:
+                await client.send_gear({"set_id": "x"})
+
+        assert error.value.status_code == 301

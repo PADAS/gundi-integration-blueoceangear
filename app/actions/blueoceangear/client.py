@@ -61,7 +61,7 @@ class BlueOceanGearClient:
         self._raise_for_status(response)
         body = self._json(response)
         token = body.get("token") if isinstance(body, dict) else None
-        if not body.get("ok") or not token:
+        if not isinstance(body, dict) or not body.get("ok") or not token:
             raise BlueOceanGearAuthError("Blue Ocean Gear sign-in didn't return a token.", response.status_code)
         self._token = token
 

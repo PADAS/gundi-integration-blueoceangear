@@ -42,19 +42,27 @@ class GearApiClient:
     async def close(self):
         await self._client.aclose()
 
+    async def _request(self, method: str, url: str, **kwargs) -> httpx.Response:
+        try:
+            response = await self._client.request(method, url, **kwargs)
+        except httpx.RequestError as e:
+            raise GearApiError(f"Couldn't reach the gear API: {type(e).__name__}") from e
+        if not response.is_success:
+            # Redirects count as failures too: the client doesn't follow them, so nothing was saved.
+            raise GearApiError(
+                f"Gear API returned {response.status_code}: {response.text[:500]}",
+                response.status_code,
+                response.text,
+            )
+        return response
+
     async def get_gears(self, state: str, page_size: int = 500) -> List[BuoyGear]:
         """Return every gear set in the given state ("deployed" or "hauled"), following the pages."""
         gears: List[BuoyGear] = []
         url: Optional[str] = "/api/v1.0/gear/"
         params: Optional[dict] = {"state": state, "page_size": page_size, "include_empty_location": "true"}
         while url:
-            response = await self._client.get(url, params=params)
-            if response.is_error:
-                raise GearApiError(
-                    f"Gear API returned {response.status_code}: {response.text[:500]}",
-                    response.status_code,
-                    response.text,
-                )
+            response = await self._request("GET", url, params=params)
             try:
                 page = response.json()["data"]
                 gears.extend(BuoyGear.parse_obj(item) for item in page["results"])
@@ -65,13 +73,7 @@ class GearApiClient:
         return gears
 
     async def send_gear(self, payload: Dict[str, Any]) -> Dict[str, Any]:
-        response = await self._client.post("/api/v1.0/gear/", json=payload)
-        if response.is_error:
-            raise GearApiError(
-                f"Gear API returned {response.status_code}: {response.text[:500]}",
-                response.status_code,
-                response.text,
-            )
+        response = await self._request("POST", "/api/v1.0/gear/", json=payload)
         try:
             return response.json()
         except ValueError:
