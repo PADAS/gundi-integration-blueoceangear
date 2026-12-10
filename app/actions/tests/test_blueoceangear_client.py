@@ -104,3 +104,28 @@ class TestBlueOceanGearClient:
             with pytest.raises(BlueOceanGearError) as exc:
                 await client.get_updates()
         assert exc.value.status_code == 503
+
+
+class TestBuoyMessageTime:
+    def test_reads_time_without_offset_as_utc(self):
+        from datetime import datetime, timezone
+
+        from app.actions.blueoceangear.types import BuoyMessage
+
+        message = BuoyMessage(
+            buoy_id=2372, time="2026-04-02 17:06:52", position_latitude=41.77, position_longitude=-70.50
+        )
+
+        assert message.time == datetime(2026, 4, 2, 17, 6, 52, tzinfo=timezone.utc)
+
+    def test_converts_time_with_offset_to_utc(self):
+        from datetime import datetime, timezone
+
+        from app.actions.blueoceangear.types import BuoyMessage
+
+        message = BuoyMessage(
+            buoy_id=2372, time="2026-04-02T12:06:52-05:00", position_latitude=41.77, position_longitude=-70.50
+        )
+
+        assert message.time == datetime(2026, 4, 2, 17, 6, 52, tzinfo=timezone.utc)
+        assert message.time.tzinfo == timezone.utc
